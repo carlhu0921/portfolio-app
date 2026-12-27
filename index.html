@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Portfolio">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.json">
+<title>Portfolio</title>
+<style>
+  :root {
+    --bg: #000000; --card: #1c1c1e; --border: #2c2c2e; --text: #ffffff;
+    --muted: #98989d; --pos: #30d158; --neg: #ff453a; --accent: #0a84ff;
+    --pill-buy-bg: #143622; --pill-buy-fg: #30d158;
+    --pill-sell-bg: #3a1919; --pill-sell-fg: #ff6961;
+    --pill-neu-bg: #172b4d; --pill-neu-fg: #64a8ff;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+    font-size: 14px; line-height: 1.4;
+    padding: calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 84px);
+  }
+  .wrap { max-width: 540px; margin: 0 auto; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
+  .topbar h1 { font-size: 22px; margin: 0; font-weight: 700; }
+  .sync-controls { display: flex; align-items: center; gap: 6px; }
+  .btn {
+    border: none; border-radius: 10px; padding: 8px 13px; font-size: 13px; font-weight: 600;
+    cursor: pointer; background: var(--accent); color: #fff;
+  }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btn-ghost { background: var(--card); color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost.active { background: var(--pill-neu-bg); color: var(--pill-neu-fg); border-color: transparent; }
+  .btn-full { width: 100%; padding: 13px; font-size: 15px; margin-top: 8px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px; margin-bottom: 12px;
+  }
+  .label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .hero-chg { font-size: 26px; font-weight: 700; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+  .hero-total { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .hero-ytd { font-size: 13px; font-weight: 600; margin-top: 5px; font-variant-numeric: tabular-nums; }
+  .sub-grid {
+    display: flex; justify-content: space-between; margin-top: 12px; padding-top: 10px;
+    border-top: 1px solid var(--border); font-size: 13px; font-variant-numeric: tabular-nums;
+  }
+  .section-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 0 0 10px; }
+  table.data { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  table.data th {
+    font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--muted);
+    padding: 0 0 8px; border-bottom: 1px solid var(--border); text-align: left;
+  }
+  table.data th.r, table.data td.r { text-align: right; }
+  table.data td { padding: 9px 0; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  table.data tr:last-child td { border-bottom: none; padding-bottom: 2px; }
+  .main-txt { font-weight: 600; }
+  .sub-txt { font-size: 12px; color: var(--muted); margin-top: 1px; }
+  .pos { color: var(--pos); }
+  .neg { color: var(--neg); }
+  .muted { color: var(--muted); }
+  .pill { display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+  .pill-buy { background: var(--pill-buy-bg); color: var(--pill-buy-fg); }
+  .pill-sell { background: var(--pill-sell-bg); color: var(--pill-sell-fg); }
+  .pill-neu { background: var(--pill-neu-bg); color: var(--pill-neu-fg); }
+  .banner {
+    background: var(--pill-neu-bg); color: var(--pill-neu-fg);
+    border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; font-size: 13px; font-weight: 500;
+    display: none;
+  }
+  .banner.err { background: var(--pill-sell-bg); color: var(--pill-sell-fg); }
+  .banner.ok { background: var(--pill-buy-bg); color: var(--pill-buy-fg); }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+  .field input, .field select {
+    width: 100%; background: #2c2c2e; color: #fff; border: 1px solid #3a3a3c;
+    border-radius: 10px; padding: 11px 12px; font-size: 15px; outline: none;
+  }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .footer { text-align: center; font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .tab-bar {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    background: rgba(28, 28, 30, 0.94); backdrop-filter: blur(18px);
+    border-top: 1px solid var(--border);
+    display: flex; justify-content: space-around;
+    padding: 8px 0 calc(env(safe-area-inset-bottom) + 8px);
+  }
+  .tab-btn {
+    background: none; border: none; color: var(--muted); font-size: 11px; font-weight: 600;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; padding: 4px 16px;
+  }
+  .tab-btn.active { color: var(--accent); }
+  .tab-icon { font-size: 19px; line-height: 1.1; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="statusBanner" class="banner"></div>
+
+  <!-- SCREEN 1: PORTFOLIO -->
+  <section id="screen-portfolio" class="screen active">
+    <div class="topbar">
+      <h1>Portfolio</h1>
+      <div class="sync-controls">
+        <button id="ibkrToggle" class="btn btn-ghost" onclick="toggleIbkr()">IBKR</button>
+        <button id="syncBtn" class="btn" onclick="triggerSync()">Sync Now</button>
+      </div>
+    </div>
+    <div id="portfolioContent">
+      <div class="card muted" style="text-align:center; padding:28px;">
+        Configure your GitHub token in <strong>Settings</strong> to load your portfolio.
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 2: LOG ACTION -->
+  <section id="screen-action" class="screen">
+    <div class="topbar"><h1>Log Action</h1></div>
+    <div class="card">
+      <div class="field">
+        <label>Action Type</label>
+        <select id="actType" onchange="updateActionForm()">
+          <option value="BUY">BUY</option>
+          <option value="SELL">SELL</option>
+          <option value="CASH_IN">CASH IN (External Deposit)</option>
+          <option value="CASH_OUT">CASH OUT (External Withdrawal)</option>
+          <option value="TRANSFER">TRANSFER (Internal)</option>
+          <option value="INCOME">INCOME (Dividend / Interest)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label id="acctLabel">Account / Broker</label>
+        <select id="actAccount">
+          <option value="Consorsbank">Consorsbank</option>
+          <option value="DKB">DKB</option>
+          <option value="IBKR">IBKR</option>
+        </select>
+      </div>
+      <div id="assetRow" class="field">
+        <label>Asset</label>
+        <select id="actAsset">
+          <option value="None">None</option>
+          <option value="S&P 500">S&amp;P 500</option>
+          <option value="STOXX EU 600">STOXX EU 600</option>
+          <option value="EUWAX Gold II">EUWAX Gold II</option>
+          <option value="US Treasury">US Treasury</option>
+        </select>
+      </div>
+      <div id="sharesRow" class="field">
+        <label>Shares</label>
+        <input id="actShares" type="text" inputmode="decimal" placeholder="e.g. 10 or 12.5">
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>Amount (€ excl. fee)</label>
+          <input id="actAmount" type="text" inputmode="decimal" placeholder="e.g. 5000">
+        </div>
+        <div class="field">
+          <label>Fee (€)</label>
+          <input id="actFee" type="text" inputmode="decimal" value="0" placeholder="0.95">
+        </div>
+      </div>
+      <div id="targetRow" class="field">
+        <label id="targetLabel">Cash Account</label>
+        <select id="actTarget">
+          <option value="Same as Account">Same as Account</option>
+          <option value="Consorsbank">Consorsbank</option>
+          <option value="DKB">DKB</option>
+          <option value="IBKR">IBKR</option>
+          <option value="External (Untracked Giro)">External (Untracked Giro)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Note (optional)</label>
+        <input id="actNote" type="text" placeholder="e.g. Q1 rebalance / bank interest">
+      </div>
+      <button id="submitActionBtn" class="btn btn-full" onclick="submitAction()">Submit Action</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 3: SETTINGS -->
+  <section id="screen-settings" class="screen">
+    <div class="topbar"><h1>Settings</h1></div>
+    <div class="card">
+      <div class="field">
+        <label>GitHub Username</label>
+        <input id="cfgOwner" type="text" placeholder="your-github-username" autocapitalize="none">
+      </div>
+      <div class="field">
+        <label>Private Data Repo</label>
+        <input id="cfgRepo" type="text" value="portfolio-manager" autocapitalize="none">
+      </div>
+      <div class="field">
+        <label>Branch</label>
+        <input id="cfgBranch" type="text" value="main" autocapitalize="none">
+      </div>
+      <div class="field">
+        <label>Fine-Grained GitHub Token (stored on this device only)</label>
+        <input id="cfgToken" type="password" placeholder="github_pat_...">
+      </div>
+      <button class="btn btn-full" onclick="saveSettings()">Save &amp; Load Portfolio</button>
+      <button class="btn btn-ghost btn-full" onclick="clearSettings()">Clear Token</button>
+    </div>
+  </section>
+</div>
+
+<nav class="tab-bar">
+  <button class="tab-btn active" data-tab="portfolio" onclick="switchTab('portfolio')">
+    <span class="tab-icon">◔</span><span>Portfolio</span>
+  </button>
+  <button class="tab-btn" data-tab="action" onclick="switchTab('action')">
+    <span class="tab-icon">＋</span><span>Log Action</span>
+  </button>
+  <button class="tab-btn" data-tab="settings" onclick="switchTab('settings')">
+    <span class="tab-icon">⚙</span><span>Settings</span>
+  </button>
+</nav>
+
+<script>
+const CFG_KEY = "pm_pwa_cfg_v1";
+let forceIbkr = false;
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+
+function getCfg() {
+  try { return JSON.parse(localStorage.getItem(CFG_KEY) || "{}"); } catch { return {}; }
+}
+
+function setBanner(msg, type = "") {
+  const el = document.getElementById("statusBanner");
+  if (!msg) { el.style.display = "none"; return; }
+  el.textContent = msg;
+  el.className = "banner" + (type ? " " + type : "");
+  el.style.display = "block";
+}
+
+function switchTab(tab) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  document.getElementById("screen-" + tab).classList.add("active");
+  document.querySelector(`.tab-btn[data-tab="${tab}"]`).classList.add("active");
+}
+
+function toggleIbkr() {
+  forceIbkr = !forceIbkr;
+  const btn = document.getElementById("ibkrToggle");
+  btn.classList.toggle("active", forceIbkr);
+  btn.textContent = forceIbkr ? "IBKR ✓" : "IBKR";
+}
+
+function fmtEur(n, dec = 0) {
+  const abs = Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  return (n < 0 ? "-€" : "€") + abs;
+}
+function fmtSignEur(n, dec = 0) {
+  const abs = Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  return (n >= 0 ? "+€" : "-€") + abs;
+}
+function fmtPct(n, dec = 2, signed = true) {
+  const v = (n * 100).toFixed(dec) + "%";
+  return signed && n >= 0 ? "+" + v : v;
+}
+
+async function ghFetch(path, options = {}) {
+  const cfg = getCfg();
+  if (!cfg.owner || !cfg.repo || !cfg.token) throw new Error("Missing GitHub settings.");
+  const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}${path}`;
+  const headers = Object.assign({
+    "Authorization": `Bearer ${cfg.token}`,
+    "Accept": "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28"
+  }, options.headers || {});
+  const res = await fetch(url, { ...options, headers, cache: "no-store" });
+  if (!res.ok) {
+    const txt = await res.text();
+    throw new Error(`GitHub API ${res.status}: ${txt.slice(0, 120)}`);
+  }
+  return res;
+}
+
+async function loadDashboard() {
+  const cfg = getCfg();
+  if (!cfg.owner || !cfg.repo || !cfg.token) return;
+  try {
+    const res = await ghFetch(`/contents/dashboard.json?ref=${encodeURIComponent(cfg.branch || "main")}&_t=${Date.now()}`, {
+      headers: { "Accept": "application/vnd.github.raw+json" }
+    });
+    const data = await res.json();
+    renderDashboard(data);
+  } catch (err) {
+    setBanner("Could not load dashboard.json yet. Run Portfolio Monitor once first. (" + err.message + ")", "err");
+  }
+}
+
+function renderDashboard(d) {
+  const s = d.summary;
+  const chgCls = s.day_chg_eur >= 0 ? "pos" : "neg";
+
+  let actionsHtml = "";
+  if (d.today_actions && d.today_actions.length) {
+    const rows = d.today_actions.map(a => {
+      const pill = ["BUY","CASH_IN","INCOME"].includes(a.action) ? "pill-buy"
+                 : ["SELL","CASH_OUT"].includes(a.action) ? "pill-sell" : "pill-neu";
+      let title = a.account, sub = a.note || "";
+      if (a.action === "BUY" || a.action === "SELL") {
+        title = `${a.shares} × ${a.asset}`;
+        sub = [a.account, a.target_account && a.target_account !== a.account ? `via ${a.target_account}` : "", a.note].filter(Boolean).join(" · ");
+      } else if (a.action === "TRANSFER") {
+        title = `${a.account} → ${a.target_account}`;
+        sub = a.note || "Internal transfer";
+      } else if (a.action === "INCOME") {
+        title = a.asset || "Dividend / Interest";
+        sub = [a.account, a.note].filter(Boolean).join(" · ");
+      }
+      const fee = a.fee_eur > 0 ? `<div class="sub-txt">Fee ${fmtEur(a.fee_eur, 2)}</div>` : "";
+      return `<tr>
+        <td style="width:74px;"><span class="pill ${pill}">${a.action.replace("_"," ")}</span></td>
+        <td><div class="main-txt">${title}</div><div class="sub-txt">${sub}</div></td>
+        <td class="r"><div class="main-txt">${fmtEur(a.amount_eur, 2)}</div>${fee}</td>
+      </tr>`;
+    }).join("");
+    actionsHtml = `<div class="card"><div class="section-title">Today's Actions</div><table class="data"><tbody>${rows}</tbody></table></div>`;
+  }
+
+  let perfHtml = "";
+  if (s.show_ytd) {
+    const cls = s.ytd_profit_eur >= 0 ? "pos" : "neg";
+    perfHtml += `<div class="hero-ytd"><span class="muted">${d.year} YTD:</span> <span class="${cls}">${fmtSignEur(s.ytd_profit_eur)} (${fmtPct(s.ytd_twr_pct)})</span></div>`;
+  }
+  if (s.show_all_time) {
+    const cls = s.all_time_profit_eur >= 0 ? "pos" : "neg";
+    perfHtml += `<div class="hero-ytd"><span class="muted">All-Time:</span> <span class="${cls}">${fmtSignEur(s.all_time_profit_eur)} (${fmtPct(s.all_time_twr_pct)})</span></div>`;
+  }
+
+  const allocRows = d.allocation.map(r => {
+    const driftCls = r.status === "REBALANCE" ? "pill pill-sell" : "muted";
+    return `<tr>
+      <td class="main-txt">${r.type}</td>
+      <td class="r">${fmtEur(r.value)}</td>
+      <td class="r">${fmtPct(r.weight, 1, false)} <span class="muted">/ ${fmtPct(r.target, 0, false)}</span></td>
+      <td class="r"><span class="${driftCls}">${fmtPct(r.drift, 1, true)}</span></td>
+    </tr>`;
+  }).join("");
+
+  const holdRows = d.holdings.map(m => {
+    const cls = m.day_chg_eur >= 0 ? "pos" : "neg";
+    return `<tr>
+      <td><div class="main-txt">${m.display_name}</div><div class="sub-txt">${m.shares} sh · ${fmtEur(m.price, 2)}</div></td>
+      <td class="r main-txt">${fmtEur(m.value)}</td>
+      <td class="r"><div class="main-txt ${cls}">${fmtSignEur(m.day_chg_eur)}</div><div class="sub-txt ${cls}">${fmtPct(m.day_chg_pct)}</div></td>
+    </tr>`;
+  }).join("");
+
+  const cashRows = d.cash_accounts.map(c =>
+    `<tr><td class="main-txt">${c.account}</td><td class="r">${fmtEur(c.balance, 2)}</td></tr>`
+  ).join("");
+
+  document.getElementById("portfolioContent").innerHTML = `
+    ${actionsHtml}
+    <div class="card">
+      <div class="label">Today's Change</div>
+      <div class="hero-chg ${chgCls}">${fmtSignEur(s.day_chg_eur, 2)} (${fmtPct(s.day_chg_pct)})</div>
+      <div class="hero-total">Total Net Worth: ${fmtEur(s.net_worth, 2)}</div>
+      ${perfHtml}
+      <div class="sub-grid">
+        <div><span class="muted">Invested</span><br><strong>${fmtEur(s.invested)}</strong></div>
+        <div style="text-align:right;"><span class="muted">Cash</span><br><strong>${fmtEur(s.cash)}</strong></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-title">Allocation</div>
+      <table class="data">
+        <thead><tr><th>Type</th><th class="r">Value</th><th class="r">Wt / Tgt</th><th class="r">Drift</th></tr></thead>
+        <tbody>${allocRows}</tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="section-title">Holdings</div>
+      <table class="data">
+        <thead><tr><th>Asset</th><th class="r">Value</th><th class="r">Today</th></tr></thead>
+        <tbody>${holdRows}</tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="section-title">Cash Accounts</div>
+      <table class="data">
+        <thead><tr><th>Account</th><th class="r">Balance</th></tr></thead>
+        <tbody>${cashRows}</tbody>
+      </table>
+    </div>
+    <div class="footer">Updated ${d.updated_label}${d.last_ibkr_sync_date ? " · IBKR " + d.last_ibkr_sync_date : ""}</div>
+  `;
+}
+
+async function dispatchAndWait(workflowFile, inputs, statusLabel) {
+  const cfg = getCfg();
+  const startedAt = Date.now() - 10000;
+  setBanner(statusLabel + " — triggering GitHub Actions…");
+
+  await ghFetch(`/actions/workflows/${workflowFile}/dispatches`, {
+    method: "POST",
+    body: JSON.stringify({ ref: cfg.branch || "main", inputs })
+  });
+
+  for (let i = 0; i < 30; i++) {
+    await new Promise(r => setTimeout(r, 3000));
+    const res = await ghFetch(`/actions/workflows/${workflowFile}/runs?event=workflow_dispatch&per_page=5&_t=${Date.now()}`);
+    const data = await res.json();
+    const run = (data.workflow_runs || []).find(r => new Date(r.created_at).getTime() >= startedAt);
+    if (!run) continue;
+    if (run.status === "completed") {
+      if (run.conclusion === "success") return true;
+      throw new Error(`Workflow finished with status: ${run.conclusion}`);
+    }
+    setBanner(`${statusLabel} — ${run.status}…`);
+  }
+  throw new Error("Timed out waiting for GitHub Actions.");
+}
+
+async function triggerSync() {
+  const btn = document.getElementById("syncBtn");
+  btn.disabled = true;
+  try {
+    await dispatchAndWait("monitor.yml", {
+      mode: "silent",
+      force_ibkr_sync: forceIbkr ? "true" : "false"
+    }, forceIbkr ? "Syncing prices + IBKR" : "Syncing live prices");
+    await loadDashboard();
+    setBanner("Portfolio synced.", "ok");
+    setTimeout(() => setBanner(""), 3000);
+  } catch (err) {
+    setBanner(err.message, "err");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function updateActionForm() {
+  const act = document.getElementById("actType").value;
+  const isTrade = act === "BUY" || act === "SELL";
+  const isTransfer = act === "TRANSFER";
+  const isIncome = act === "INCOME";
+
+  document.getElementById("assetRow").style.display = (isTrade || isIncome) ? "block" : "none";
+  document.getElementById("sharesRow").style.display = isTrade ? "block" : "none";
+  document.getElementById("targetRow").style.display = (isTrade || isTransfer) ? "block" : "none";
+  document.getElementById("acctLabel").textContent = isTransfer ? "From Account" : "Account / Broker";
+  document.getElementById("targetLabel").textContent = isTransfer ? "To Account" : "Cash Account";
+  if (isTrade && document.getElementById("actAsset").value === "None") {
+    document.getElementById("actAsset").value = "S&P 500";
+  }
+}
+
+async function submitAction() {
+  const btn = document.getElementById("submitActionBtn");
+  const action = document.getElementById("actType").value;
+  const amount = document.getElementById("actAmount").value.trim();
+  const shares = document.getElementById("actShares").value.trim();
+
+  if (!amount) { setBanner("Please enter an Amount in EUR.", "err"); return; }
+  if ((action === "BUY" || action === "SELL") && !shares) {
+    setBanner("Please enter the number of shares.", "err"); return;
+  }
+
+  btn.disabled = true;
+  try {
+    await dispatchAndWait("log_action.yml", {
+      action,
+      account: document.getElementById("actAccount").value,
+      amount_eur: amount,
+      fee_eur: document.getElementById("actFee").value.trim() || "0",
+      asset: document.getElementById("actAsset").value,
+      shares,
+      target_account: document.getElementById("actTarget").value,
+      note: document.getElementById("actNote").value.trim()
+    }, "Logging " + action);
+
+    document.getElementById("actAmount").value = "";
+    document.getElementById("actShares").value = "";
+    document.getElementById("actFee").value = "0";
+    document.getElementById("actNote").value = "";
+
+    await loadDashboard();
+    switchTab("portfolio");
+    setBanner("Action logged & portfolio refreshed.", "ok");
+    setTimeout(() => setBanner(""), 3500);
+  } catch (err) {
+    setBanner(err.message, "err");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function saveSettings() {
+  const cfg = {
+    owner: document.getElementById("cfgOwner").value.trim(),
+    repo: document.getElementById("cfgRepo").value.trim() || "portfolio-manager",
+    branch: document.getElementById("cfgBranch").value.trim() || "main",
+    token: document.getElementById("cfgToken").value.trim()
+  };
+  localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+  setBanner("Saved. Loading portfolio…");
+  switchTab("portfolio");
+  loadDashboard().then(() => setTimeout(() => setBanner(""), 2000));
+}
+
+function clearSettings() {
+  localStorage.removeItem(CFG_KEY);
+  document.getElementById("cfgToken").value = "";
+  setBanner("Token cleared from this device.", "ok");
+}
+
+(function init() {
+  const cfg = getCfg();
+  if (cfg.owner) document.getElementById("cfgOwner").value = cfg.owner;
+  if (cfg.repo) document.getElementById("cfgRepo").value = cfg.repo;
+  if (cfg.branch) document.getElementById("cfgBranch").value = cfg.branch;
+  if (cfg.token) document.getElementById("cfgToken").value = cfg.token;
+  updateActionForm();
+  if (cfg.token) loadDashboard();
+})();
+</script>
+</body>
+</html>
