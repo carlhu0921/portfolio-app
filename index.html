@@ -44,7 +44,22 @@
   .label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
   .hero-chg { font-size: 26px; font-weight: 700; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
   .hero-total { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .hero-ytd { font-size: 13px; font-weight: 600; margin-top: 5px; font-variant-numeric: tabular-nums; }
+  .perf-box {
+    margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
+  }
+  .perf-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px;
+  }
+  .seg-control {
+    display: inline-flex; background: #2c2c2e; border-radius: 8px; padding: 2px; gap: 2px;
+  }
+  .seg-btn {
+    border: none; background: transparent; color: var(--muted);
+    font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 6px; cursor: pointer;
+  }
+  .seg-btn.active { background: #48484a; color: #fff; }
+  .hero-ytd { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .hero-metrics { font-size: 12px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
   .sub-grid {
     display: flex; justify-content: space-between; margin-top: 12px; padding-top: 10px;
     border-top: 1px solid var(--border); font-size: 13px; font-variant-numeric: tabular-nums;
@@ -228,7 +243,10 @@
 
 <script>
 const CFG_KEY = "pm_pwa_cfg_v1";
+const PERF_MODE_KEY = "pm_pwa_perf_mode_v1";
 let forceIbkr = false;
+let perfMode = localStorage.getItem(PERF_MODE_KEY) || "ytd";
+let lastDashboardData = null;
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
@@ -260,6 +278,12 @@ function toggleIbkr() {
   btn.textContent = forceIbkr ? "IBKR ✓" : "IBKR";
 }
 
+function setPerfMode(mode) {
+  perfMode = mode;
+  localStorage.setItem(PERF_MODE_KEY, mode);
+  if (lastDashboardData) renderDashboard(lastDashboardData);
+}
+
 function fmtEur(n, dec = 0) {
   const abs = Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
   return (n < 0 ? "-€" : "€") + abs;
@@ -271,6 +295,10 @@ function fmtSignEur(n, dec = 0) {
 function fmtPct(n, dec = 2, signed = true) {
   const v = (n * 100).toFixed(dec) + "%";
   return signed && n >= 0 ? "+" + v : v;
+}
+function fmtIzf(n) {
+  if (n === null || n === undefined) return "IZF (<30d)";
+  return `IZF ${fmtPct(n)} p.a.`;
 }
 
 async function ghFetch(path, options = {}) {
@@ -298,6 +326,7 @@ async function loadDashboard() {
       headers: { "Accept": "application/vnd.github.raw+json" }
     });
     const data = await res.json();
+    lastDashboardData = data;
     renderDashboard(data);
   } catch (err) {
     setBanner("Could not load dashboard.json yet. Run Portfolio Monitor once first. (" + err.message + ")", "err");
@@ -335,13 +364,25 @@ function renderDashboard(d) {
   }
 
   let perfHtml = "";
-  if (s.show_ytd) {
-    const cls = s.ytd_profit_eur >= 0 ? "pos" : "neg";
-    perfHtml += `<div class="hero-ytd"><span class="muted">${d.year} YTD:</span> <span class="${cls}">${fmtSignEur(s.ytd_profit_eur)} (${fmtPct(s.ytd_twr_pct)})</span></div>`;
-  }
-  if (s.show_all_time) {
-    const cls = s.all_time_profit_eur >= 0 ? "pos" : "neg";
-    perfHtml += `<div class="hero-ytd"><span class="muted">All-Time:</span> <span class="${cls}">${fmtSignEur(s.all_time_profit_eur)} (${fmtPct(s.all_time_twr_pct)})</span></div>`;
+  if (s.show_ytd || s.show_all_time) {
+    const isAllTime = perfMode === "all_time";
+    const label = isAllTime ? "All-Time (since 2027)" : `${d.year} YTD`;
+    const profit = isAllTime ? s.all_time_profit_eur : s.ytd_profit_eur;
+    const twr = isAllTime ? s.all_time_twr_pct : s.ytd_twr_pct;
+    const izf = isAllTime ? s.all_time_izf_pct : s.ytd_izf_pct;
+    const cls = profit >= 0 ? "pos" : "neg";
+    perfHtml = `
+      <div class="perf-box">
+        <div class="perf-head">
+          <span class="label">${label}</span>
+          <div class="seg-control">
+            <button class="seg-btn ${!isAllTime ? "active" : ""}" onclick="setPerfMode('ytd')">YTD</button>
+            <button class="seg-btn ${isAllTime ? "active" : ""}" onclick="setPerfMode('all_time')">All-Time</button>
+          </div>
+        </div>
+        <div class="hero-ytd ${cls}">${fmtSignEur(profit)}</div>
+        <div class="hero-metrics">TWR <span class="${twr >= 0 ? "pos" : "neg"}">${fmtPct(twr)}</span> · ${fmtIzf(izf)}</div>
+      </div>`;
   }
 
   const allocRows = d.allocation.map(r => {
