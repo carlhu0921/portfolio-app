@@ -366,7 +366,7 @@ function renderDashboard(d) {
   let perfHtml = "";
   if (s.show_ytd || s.show_all_time) {
     const isAllTime = perfMode === "all_time";
-    const label = isAllTime ? "All-Time (since 2027)" : `${d.year} YTD`;
+    const label = isAllTime ? "All-Time (since 2026)" : `${d.year} YTD`;
     const profit = isAllTime ? s.all_time_profit_eur : s.ytd_profit_eur;
     const twr = isAllTime ? s.all_time_twr_pct : s.ytd_twr_pct;
     const izf = isAllTime ? s.all_time_izf_pct : s.ytd_izf_pct;
